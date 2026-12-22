@@ -1,1 +1,57 @@
-x
+name: Build Lawnchair with Sara ring
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+      - name: Get Lawnchair 15 Beta 3
+        run: |
+          git clone https://github.com/LawnchairLauncher/lawnchair.git lc
+          cd lc
+          git checkout 505dbc4
+          git submodule update --init --recursive
+      - name: Add the ring
+        working-directory: lc
+        run: |
+          python3 - <<'PY'
+          import re,base64,gzip,os,sys
+          d='lawnchair/res/drawable-nodpi'; s='lawnchair/src/app/lawnchair/sara'
+          os.makedirs(d,exist_ok=True); os.makedirs(s,exist_ok=True)
+          html=open(__import__('glob').glob('../sara_launcher*.html')[0]).read()
+          png=re.search(r'id="ring"[^>]*src="data:image/png;base64,([^"]+)"',html).group(1)
+          open(d+'/sara_hold_ring.png','wb').write(base64.b64decode(png))
+          open(s+'/SaraHoldRing.kt','wb').write(gzip.decompress(base64.b64decode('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')))
+          f='src/com/android/launcher3/touch/WorkspaceTouchListener.java'
+          j=open(f).read()
+          cls=re.search(r'class WorkspaceTouchListener[^{]*\{',j)
+          touch=re.search(r'boolean onTouch\(View \w+, MotionEvent (\w+)\)\s*\{',j)
+          menu=re.search(r'mLauncher\.showDefaultOptions\([^;]*\);',j)
+          if not (cls and touch and menu):
+              print(j); sys.exit('PATCH FAILED: send Claude this log')
+          ev=touch.group(1)
+          call='''if (mSaraRing == null) mSaraRing = new app.lawnchair.sara.SaraHoldRing(mLauncher);
+          mSaraRing.start((android.view.ViewGroup) mLauncher.getWindow().getDecorView(),
+              mRawX, mRawY, mDownTime, () -> %s);''' % menu.group(0)[:-1]
+          hook='''
+          if (%s.getActionMasked() == MotionEvent.ACTION_DOWN) {
+              mRawX = %s.getRawX(); mRawY = %s.getRawY(); mDownTime = %s.getDownTime();
+          }
+          if (mSaraRing != null) mSaraRing.onTouch(%s);''' % ((ev,)*5)
+          j=j[:menu.start()]+call+j[menu.end():]
+          for pos,text in sorted([(touch.end(),hook),(cls.end(),'\nprivate app.lawnchair.sara.SaraHoldRing mSaraRing;\nprivate float mRawX, mRawY;\nprivate long mDownTime;')],reverse=True):
+              j=j[:pos]+text+j[pos:]
+          open(f,'w').write(j)
+          print('patched')
+          PY
+      - name: Build APK
+        working-directory: lc
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --no-configuration-cache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lawnchair-Sara
+          path: lc/build/outputs/apk/**/*.apk
